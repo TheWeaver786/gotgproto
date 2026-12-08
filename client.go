@@ -296,6 +296,7 @@ func (c *Client) initTelegramClient(
 		Logger:            gotdLogger,
 		Device:            *device,
 		Middlewares:       middlewares,
+		FilePoolSize:      8,
 	})
 }
 
