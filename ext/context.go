@@ -244,7 +244,14 @@ func (ctx *Context) GetInlineBotResults(chatID int64, botUsername string, reques
 			return nil, errors.New("provided username was invalid for a bot")
 		}
 	}
-	request.Peer, _ = ctx.ResolveInputPeerById(chatID)
+	peer, err := ctx.ResolveInputPeerById(chatID)
+	if err != nil {
+		return nil, err
+	}
+	if peer == nil {
+		return nil, mtp_errors.ErrPeerNotFound
+	}
+	request.Peer = peer
 	request.Bot = &tg.InputUser{
 		UserID:     bot.ID,
 		AccessHash: bot.AccessHash,
@@ -261,7 +268,14 @@ func (ctx *Context) SendInlineBotResult(chatID int64, request *tg.MessagesSendIn
 	}
 	request.RandomID = ctx.generateRandomID()
 	if request.Peer == nil {
-		request.Peer, _ = ctx.ResolveInputPeerById(chatID)
+		peer, err := ctx.ResolveInputPeerById(chatID)
+		if err != nil {
+			return nil, err
+		}
+		if peer == nil {
+			return nil, mtp_errors.ErrPeerNotFound
+		}
+		request.Peer = peer
 	}
 	return ctx.Raw.MessagesSendInlineBotResult(ctx, request)
 }
@@ -622,11 +636,11 @@ func (ctx *Context) ForwardMessage(fromChatID, toChatID int64, request *tg.Messa
 // Returns updatesclass or an error if failed to delete.
 func (ctx *Context) ForwardMessages(fromChatID, toChatID int64, request *tg.MessagesForwardMessagesRequest) (tg.UpdatesClass, error) {
 	fromPeer, _ := ctx.ResolveInputPeerById(fromChatID)
-	if fromPeer.Zero() {
+	if fromPeer == nil || fromPeer.Zero() {
 		return nil, fmt.Errorf("fromChatID: %w", mtp_errors.ErrPeerNotFound)
 	}
 	toPeer, _ := ctx.ResolveInputPeerById(toChatID)
-	if toPeer.Zero() {
+	if toPeer == nil || toPeer.Zero() {
 		return nil, fmt.Errorf("toChatID: %w", mtp_errors.ErrPeerNotFound)
 	}
 	if request == nil {
